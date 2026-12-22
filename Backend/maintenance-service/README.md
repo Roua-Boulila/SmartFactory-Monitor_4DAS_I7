@@ -10,9 +10,9 @@ Prerequis : JDK 17 ou plus, MySQL (ou XAMPP) sur `localhost:3306`. Maven n'est p
 1. Dans IntelliJ : **File > Open** sur le `pom.xml`, puis *Open as Project*.
 2. Creer une configuration Maven avec la commande :
    `spring-boot:run -Dspring-boot.run.profiles=dev`
-   (le profil `dev` desactive Keycloak, Eureka et les appels aux autres services ; un avertissement
+   (le profil `dev` desactive Keycloak et les appels aux autres services ; un avertissement
    "Config Server" au demarrage est normal).
-3. Ouvrir **http://localhost:8085/swagger-ui.html**.
+3. Ouvrir **http://localhost:8085/swagger-ui.html** et choisir **Direct (8085)** dans la liste *Servers*.
 
 Variables utiles : `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (defaut : root sans mot de passe), `SERVER_PORT` (defaut 8085),
 `KAFKA_BOOTSTRAP_SERVERS` (defaut localhost:9092). Sans broker Kafka l'application demarre quand meme (avertissements dans les logs).
@@ -69,8 +69,12 @@ l'en-tete `X-Total-Count`.
   Le service le lit au demarrage (`CONFIG_SERVER_URL`, defaut `http://localhost:8888`). S'il est absent, les valeurs
   de `application.yml` sont utilisees.
 - **Eureka** : le service s'inscrit sous le nom `maintenance-service` (`EUREKA_URL`, defaut
-  `http://localhost:8761/eureka`). Le profil `dev` desactive cette inscription ; pour l'activer quand meme :
-  `EUREKA_ENABLED_DEV=true`.
+  `http://localhost:8761/eureka`). Le profil `dev` s'inscrit aussi ; sans Eureka, de simples
+  avertissements s'affichent (`EUREKA_ENABLED_DEV=false` pour les couper).
+- **API Gateway** : `http://localhost:8080/maintenance-service/api/interventions`.
+- **Swagger global** : `http://localhost:8080/swagger-ui.html`, puis choisir `maintenance-service` en haut a droite.
+
+Ordre de demarrage : MySQL, `eureka-server`, `api-gateway`, puis les microservices.
 
 ## Kafka
 
