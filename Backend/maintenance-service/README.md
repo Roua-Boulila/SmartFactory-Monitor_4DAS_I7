@@ -77,9 +77,9 @@ l'en-tete `X-Total-Count`.
 | Topic | Sens | Contenu |
 |---|---|---|
 | `alert.created` | consomme | `{"alertId":12,"machineId":1,"severity":"CRITICAL","message":"..."}` (`id` accepte a la place de `alertId`) |
-| `maintenance.completed` | publie | `{"eventId","interventionId","machineId","alertId","technicianId","completedAt"}` |
+| `intervention.closed` | publie | `{"eventId","interventionId","machineId","alertId","technicianId","completedAt"}` |
 
-Les noms des topics sont configurables (`TOPIC_ALERT_CREATED`, `TOPIC_MAINTENANCE_COMPLETED`).
+Les noms des topics sont configurables (`TOPIC_ALERT_CREATED`, `TOPIC_INTERVENTION_CLOSED`).
 Gravite minimale pour creer une intervention automatiquement : `ALERT_MIN_SEVERITY` (defaut `HIGH`).
 
 Tester la reception d'une alerte (avec le docker compose) :
@@ -98,14 +98,17 @@ l'utilisateur dans le jeton : configurez un *mapper* Keycloak qui ajoute le clai
 
 - **Machine Service** : `GET /api/machines/{id}` (404 si inconnue).
 - **User Service** : `GET /api/users/{id}` avec `role` et `enabled` dans la reponse.
-- **Spare Parts Service** : `POST /api/reservations` avec `{"interventionId":1,"pieces":[{"idPiece":3,"quantite":2}]}` ;
-  409 si stock insuffisant, 404 si piece inconnue.
+- **Spare Parts Service** (aligne sur le code de l'equipe) : `POST /api/v1/reservations` avec
+  `{"pieceId":3,"interventionId":1,"quantite":2}`, une requete par piece ; 409 si stock insuffisant, 404 si piece
+  inconnue. `GET /api/v1/reservations?interventionId=` et `PUT /api/v1/reservations/{id}/annuler` pour la liberation.
 - **Alert Service** : champs du message `alert.created`.
-- **Machine / Alert / Analytics** : consomment `maintenance.completed`.
+- **Machine / Alert / Analytics** : consomment `intervention.closed`.
 
 ## Limites connues
 
-- La reservation de pieces est appelee pendant la transaction ; pas de liberation des reservations a l'annulation (TODO dans le code).
+- La reservation de pieces est appelee pendant la transaction. A l'annulation, les pieces sont liberees ; si le
+  Spare Parts Service est injoignable, l'annulation est refusee (503) et peut etre relancee.
+- Les reservations ne sont pas encore marquees "consommees" (`PUT /api/v1/reservations/{id}/consommer`) a la cloture.
 - Publication Kafka apres commit, sans "outbox" : si Kafka est coupe a ce moment, l'evenement est perdu (loggue).
 - Pas de circuit breaker : uniquement des timeouts (2 s connexion, 5 s lecture) et la traduction en 503.
 

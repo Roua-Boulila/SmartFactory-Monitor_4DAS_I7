@@ -25,6 +25,6 @@ app:
   kafka:
     topics:
       alert-created: ${TOPIC_ALERT_CREATED:alert.created}
-      maintenance-completed: ${TOPIC_MAINTENANCE_COMPLETED:maintenance.completed}
+      intervention-closed: ${TOPIC_INTERVENTION_CLOSED:intervention.closed}
   alerts:
     min-severity: ${ALERT_MIN_SEVERITY:HIGH}

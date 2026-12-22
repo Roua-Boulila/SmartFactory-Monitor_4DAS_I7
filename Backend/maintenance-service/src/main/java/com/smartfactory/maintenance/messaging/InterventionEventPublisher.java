@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.UUID;
 
-/** Publie maintenance.completed sur Kafka, uniquement une fois la transaction validee (commit). */
+/** Publie intervention.closed sur Kafka, uniquement une fois la transaction validee (commit). */
 @Component
 public class InterventionEventPublisher {
 
@@ -22,7 +22,7 @@ public class InterventionEventPublisher {
     private final String topic;
 
     public InterventionEventPublisher(KafkaTemplate<String, Object> kafkaTemplate,
-                                      @Value("${app.kafka.topics.maintenance-completed}") String topic) {
+                                      @Value("${app.kafka.topics.intervention-closed}") String topic) {
         this.kafkaTemplate = kafkaTemplate;
         this.topic = topic;
     }
@@ -31,7 +31,7 @@ public class InterventionEventPublisher {
     public void onInterventionTerminee(InterventionTermineeEvent event) {
         LocalDateTime fin = event.dateFin();
         String completedAt = fin == null ? null : fin.atZone(ZoneId.systemDefault()).toInstant().toString();
-        MaintenanceCompletedEvent message = new MaintenanceCompletedEvent(
+        InterventionClosedEvent message = new InterventionClosedEvent(
                 UUID.randomUUID().toString(), event.interventionId(), event.idMachine(),
                 event.idAlerte(), event.idTechnicien(), completedAt);
         try {

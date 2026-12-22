@@ -153,7 +153,7 @@ public class InterventionController {
 
     @PatchMapping("/{id}/complete")
     @Operation(summary = "Terminer l'intervention",
-            description = "EN_COURS vers TERMINEE, avec un rapport. Publie maintenance.completed sur Kafka.")
+            description = "EN_COURS vers TERMINEE, avec un rapport. Publie intervention.closed sur Kafka.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Intervention terminee"),
             @ApiResponse(responseCode = "400", description = "Rapport invalide"),
@@ -165,11 +165,13 @@ public class InterventionController {
     }
 
     @PatchMapping("/{id}/cancel")
-    @Operation(summary = "Annuler l'intervention", description = "Possible uniquement avant le demarrage.")
+    @Operation(summary = "Annuler l'intervention", description = "Possible uniquement avant le demarrage. "
+                    + "Libere les pieces reservees.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Intervention annulee"),
             @ApiResponse(responseCode = "404", description = "Intervention introuvable"),
-            @ApiResponse(responseCode = "409", description = "Statut incompatible")})
+            @ApiResponse(responseCode = "409", description = "Statut incompatible"),
+            @ApiResponse(responseCode = "503", description = "Spare Parts Service indisponible")})
     public InterventionResponse annuler(@PathVariable Long id) {
         return service.annuler(id);
     }

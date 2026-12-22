@@ -3,11 +3,13 @@ package com.smartfactory.maintenance.service;
 import com.smartfactory.maintenance.client.IntegrationProperties;
 import com.smartfactory.maintenance.client.MachineClient;
 import com.smartfactory.maintenance.client.ReservationRequest;
+import com.smartfactory.maintenance.client.ReservationResponse;
 import com.smartfactory.maintenance.client.SparePartsClient;
 import com.smartfactory.maintenance.client.UserClient;
 import com.smartfactory.maintenance.client.UserDto;
 import com.smartfactory.maintenance.domain.Intervention;
 import com.smartfactory.maintenance.domain.InvalidTransitionException;
+import com.smartfactory.maintenance.domain.PieceDemandee;
 import com.smartfactory.maintenance.domain.PrioriteIntervention;
 import com.smartfactory.maintenance.domain.RapportIntervention;
 import com.smartfactory.maintenance.domain.StatutIntervention;
@@ -43,7 +45,9 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class InterventionService {
@@ -135,7 +139,17 @@ public class InterventionService {
         }
         Intervention saved = repository.saveAndFlush(intervention);
         if (!saved.getPieces().isEmpty()) {
-            reserverPieces(saved);
+            try {
+                reserverPieces(saved);
+            } catch (NotFoundException | RemoteServiceUnavailableException e) {
+                // la creation est abandonnee : ne pas laisser de pieces bloquees pour une intervention inexistante
+                try {
+                    libererPieces(saved.getId());
+                } catch (RemoteServiceUnavailableException echec) {
+                    log.error("Reservations de l'intervention abandonnee {} non liberees", saved.getId(), echec);
+                }
+                throw e;
+            }
         }
         return InterventionMapper.toResponse(saved);
     }
@@ -163,7 +177,7 @@ public class InterventionService {
         return InterventionMapper.toResponse(i);
     }
 
-    /** Cloture l'intervention avec son rapport et publie maintenance.completed (apres le commit). */
+    /** Cloture l'intervention avec son rapport et publie intervention.closed (apres le commit). */
     @Transactional
     public InterventionResponse terminer(Long id, ReportRequest report, Actor actor) {
         Intervention i = trouver(id);
@@ -174,11 +188,15 @@ public class InterventionService {
         return InterventionMapper.toResponse(i);
     }
 
+    /** Annule l'intervention et libere ses pieces. Si le stock est injoignable : 503, rien n'est annule. */
     @Transactional
     public InterventionResponse annuler(Long id) {
         Intervention i = trouver(id);
         i.annuler();
-        // TODO : liberer les pieces deja reservees (PUT /api/reservations/{id}/annuler du Spare Parts Service)
+        repository.flush(); // detecte un conflit de version avant de toucher au stock
+        if (integrations.spareParts() && !i.getPieces().isEmpty()) {
+            libererPieces(id);
+        }
         return InterventionMapper.toResponse(i);
     }
 
@@ -266,8 +284,9 @@ public class InterventionService {
     }
 
     /**
-     * Reserve les pieces aupres du Spare Parts Service. Stock insuffisant (409) ou service indisponible :
-     * l'intervention passe EN_ATTENTE_PIECES et pourra etre relancee. Piece inconnue (404) : erreur 404.
+     * Reserve les pieces aupres du Spare Parts Service, une requete par piece. Stock insuffisant (409) ou service
+     * indisponible : l'intervention passe EN_ATTENTE_PIECES et pourra etre relancee ; les pieces deja reservees le
+     * restent. Piece inconnue (404) : erreur 404.
      */
     private void reserverPieces(Intervention i) {
         if (!integrations.spareParts()) {
@@ -277,11 +296,18 @@ public class InterventionService {
             }
             return;
         }
-        ReservationRequest body = new ReservationRequest(i.getId(), i.getPieces().stream()
-                .map(p -> new ReservationRequest.Ligne(p.getIdPiece(), p.getQuantite()))
-                .toList());
         try {
-            sparePartsClient.reserver(body);
+            // lors d'une relance, certaines pieces peuvent deja etre reservees
+            Set<Long> dejaReservees = i.getStatut() == StatutIntervention.EN_ATTENTE_PIECES
+                    ? reservationsActives(i.getId()).stream().map(ReservationResponse::pieceId)
+                            .collect(Collectors.toSet())
+                    : Set.of();
+            for (PieceDemandee piece : i.getPieces()) {
+                if (!dejaReservees.contains(piece.getIdPiece())) {
+                    sparePartsClient.reserver(
+                            new ReservationRequest(piece.getIdPiece(), i.getId(), piece.getQuantite()));
+                }
+            }
             if (i.getStatut() == StatutIntervention.EN_ATTENTE_PIECES) {
                 i.confirmerPieces();
             }
@@ -297,6 +323,25 @@ public class InterventionService {
                 throw new RemoteServiceUnavailableException("spare-parts-service", detail(e));
             }
         }
+    }
+
+    /** Annule les reservations encore actives de l'intervention. Peut etre rappelee sans risque. */
+    private void libererPieces(Long idIntervention) {
+        try {
+            for (ReservationResponse reservation : reservationsActives(idIntervention)) {
+                try {
+                    sparePartsClient.annuler(reservation.id());
+                } catch (FeignException.Conflict | FeignException.NotFound e) {
+                    log.info("Reservation {} deja inactive", reservation.id());
+                }
+            }
+        } catch (FeignException e) {
+            throw new RemoteServiceUnavailableException("spare-parts-service", detail(e));
+        }
+    }
+
+    private List<ReservationResponse> reservationsActives(Long idIntervention) {
+        return sparePartsClient.lister(idIntervention).stream().filter(ReservationResponse::active).toList();
     }
 
     // ================================================================== utilitaires

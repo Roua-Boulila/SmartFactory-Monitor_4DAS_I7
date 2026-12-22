@@ -15,7 +15,7 @@ public class KafkaTopicsConfig {
     }
 
     @Bean
-    NewTopic maintenanceCompletedTopic(@Value("${app.kafka.topics.maintenance-completed}") String name) {
+    NewTopic interventionClosedTopic(@Value("${app.kafka.topics.intervention-closed}") String name) {
         return TopicBuilder.name(name).partitions(1).replicas(1).build();
     }
 }

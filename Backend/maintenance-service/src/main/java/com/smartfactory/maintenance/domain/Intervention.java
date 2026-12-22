@@ -123,7 +123,14 @@ public class Intervention {
 
     // ------------------------------------------------------------------ pieces
 
+    /** Une piece demandee deux fois donne une seule ligne : une seule reservation active est permise par piece. */
     public void ajouterPiece(Long idPiece, int quantite) {
+        for (PieceDemandee p : pieces) {
+            if (p.getIdPiece().equals(idPiece)) {
+                p.ajouterQuantite(quantite);
+                return;
+            }
+        }
         pieces.add(new PieceDemandee(this, idPiece, quantite));
     }
 

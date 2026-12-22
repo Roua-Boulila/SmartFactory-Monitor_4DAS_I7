@@ -51,6 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -129,7 +130,7 @@ class InterventionServiceTest {
     void creer_stockDisponible_resteePlanifiee() {
         when(machineClient.getMachine(1L)).thenReturn(new MachineDto(1L, "RUNNING"));
         when(repository.saveAndFlush(any(Intervention.class))).thenAnswer(attribuerId());
-        when(sparePartsClient.reserver(any(ReservationRequest.class))).thenReturn(new ReservationResponse(5L, "RESERVEE"));
+        when(sparePartsClient.reserver(any(ReservationRequest.class))).thenReturn(new ReservationResponse(5L, 3L, "RESERVEE"));
 
         InterventionResponse r = service.creer(requete(null, List.of(new PieceRequest(3L, 2))), manager);
 
@@ -184,6 +185,80 @@ class InterventionServiceTest {
         assertThatThrownBy(() -> service.creer(requete(12L, null), manager))
                 .isInstanceOf(ConflictException.class);
         verify(repository, never()).saveAndFlush(any(Intervention.class));
+    }
+
+    // ------------------------------------------------------------------ pieces
+
+    private static Intervention avecPieces(boolean enAttente) {
+        Intervention i = new Intervention(1L, null, "Titre", null, TypeIntervention.CORRECTIVE,
+                PrioriteIntervention.MOYENNE, null, 1L);
+        ReflectionTestUtils.setField(i, "id", 5L);
+        i.ajouterPiece(3L, 2);
+        i.ajouterPiece(4L, 1);
+        if (enAttente) {
+            i.mettreEnAttentePieces();
+        }
+        return i;
+    }
+
+    @Test
+    void creer_envoieUneRequeteParPieceEtRegroupeLesDoublons() {
+        when(machineClient.getMachine(1L)).thenReturn(new MachineDto(1L, "RUNNING"));
+        when(repository.saveAndFlush(any(Intervention.class))).thenAnswer(attribuerId());
+
+        service.creer(requete(null, List.of(new PieceRequest(3L, 2), new PieceRequest(4L, 1),
+                new PieceRequest(3L, 5))), manager);
+
+        verify(sparePartsClient).reserver(new ReservationRequest(3L, 10L, 7));
+        verify(sparePartsClient).reserver(new ReservationRequest(4L, 10L, 1));
+        verify(sparePartsClient, times(2)).reserver(any());
+    }
+
+    @Test
+    void creer_pieceInconnue_libereLesPiecesDejaReservees() {
+        when(machineClient.getMachine(1L)).thenReturn(new MachineDto(1L, "RUNNING"));
+        when(repository.saveAndFlush(any(Intervention.class))).thenAnswer(attribuerId());
+        when(sparePartsClient.reserver(new ReservationRequest(3L, 10L, 2)))
+                .thenReturn(new ReservationResponse(50L, 3L, "RESERVEE"));
+        when(sparePartsClient.reserver(new ReservationRequest(99L, 10L, 1))).thenThrow(feignError(404));
+        when(sparePartsClient.lister(10L)).thenReturn(List.of(new ReservationResponse(50L, 3L, "RESERVEE")));
+
+        assertThatThrownBy(() -> service.creer(
+                requete(null, List.of(new PieceRequest(3L, 2), new PieceRequest(99L, 1))), manager))
+                .isInstanceOf(NotFoundException.class);
+        verify(sparePartsClient).annuler(50L);
+    }
+
+    @Test
+    void relancerReservation_neReserveQueLesPiecesManquantes() {
+        when(repository.findById(5L)).thenReturn(Optional.of(avecPieces(true)));
+        when(sparePartsClient.lister(5L)).thenReturn(List.of(new ReservationResponse(50L, 3L, "RESERVEE"),
+                new ReservationResponse(51L, 4L, "ANNULEE")));
+
+        InterventionResponse r = service.relancerReservation(5L);
+
+        assertThat(r.statut()).isEqualTo(StatutIntervention.PLANIFIEE);
+        verify(sparePartsClient, times(1)).reserver(any());
+        verify(sparePartsClient).reserver(new ReservationRequest(4L, 5L, 1));
+    }
+
+    @Test
+    void annuler_libereUniquementLesReservationsActives() {
+        when(repository.findById(5L)).thenReturn(Optional.of(avecPieces(false)));
+        when(sparePartsClient.lister(5L)).thenReturn(List.of(new ReservationResponse(50L, 3L, "RESERVEE"),
+                new ReservationResponse(51L, 4L, "ANNULEE")));
+
+        assertThat(service.annuler(5L).statut()).isEqualTo(StatutIntervention.ANNULEE);
+        verify(sparePartsClient).annuler(50L);
+        verify(sparePartsClient, never()).annuler(51L);
+    }
+
+    @Test
+    void annuler_sparePartsIndisponible_renvoieErreur503() {
+        when(repository.findById(5L)).thenReturn(Optional.of(avecPieces(false)));
+        when(sparePartsClient.lister(5L)).thenThrow(feignError(503));
+
+        assertThatThrownBy(() -> service.annuler(5L)).isInstanceOf(RemoteServiceUnavailableException.class);
     }
 
     // ------------------------------------------------------------------ statistiques

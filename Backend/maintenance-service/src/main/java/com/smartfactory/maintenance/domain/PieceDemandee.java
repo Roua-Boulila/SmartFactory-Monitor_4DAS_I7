@@ -39,6 +39,10 @@ public class PieceDemandee {
         this.quantite = quantite;
     }
 
+    void ajouterQuantite(int supplement) {
+        this.quantite += supplement;
+    }
+
     public Long getId() {
         return id;
     }
