@@ -1,0 +1,19 @@
+# Profil de developpement local : aucun autre service n'est necessaire
+# (Keycloak, Eureka, Machine / User / Spare Parts Service).
+# Le Config Server est optionnel : s'il est absent, un avertissement s'affiche au demarrage.
+spring:
+  kafka:
+    admin:
+      auto-create: false
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED_DEV:false}
+
+app:
+  security:
+    enabled: false
+  integrations:
+    machine: false
+    user: false
+    spare-parts: false
