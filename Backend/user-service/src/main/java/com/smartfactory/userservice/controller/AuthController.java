@@ -1,13 +1,18 @@
 package com.smartfactory.userservice.controller;
-import com.smartfactory.userservice.dto.*;
-import com.smartfactory.userservice.service.UserService;
-import jakarta.validation.Valid;
-import org.springframework.security.core.Authentication;
+import com.smartfactory.userservice.dto.CurrentUserResponse;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
-@RestController @RequestMapping("/api/auth")
+import java.util.*;
+@RestController
+@RequestMapping("/api/auth")
 public class AuthController {
- private final UserService service; public AuthController(UserService service){this.service=service;}
- @PostMapping("/register") public AuthResponse register(@Valid @RequestBody RegisterRequest request){return service.register(request);}
- @PostMapping("/login") public AuthResponse login(@Valid @RequestBody LoginRequest request){return service.login(request);}
- @PostMapping("/refresh") public AuthResponse refresh(Authentication authentication){if(authentication==null)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED);return service.refresh(authentication.getName());}
+ @GetMapping("/me")
+ public CurrentUserResponse me(@AuthenticationPrincipal Jwt jwt){
+  Map<String,Object> access=jwt.getClaim("realm_access");
+  List<String> roles=access!=null && access.get("roles") instanceof Collection<?> c
+   ? c.stream().map(Object::toString).toList():List.of();
+  return new CurrentUserResponse(jwt.getSubject(),jwt.getClaimAsString("preferred_username"),
+   jwt.getClaimAsString("email"),jwt.getClaimAsString("given_name"),jwt.getClaimAsString("family_name"),roles);
+ }
 }
