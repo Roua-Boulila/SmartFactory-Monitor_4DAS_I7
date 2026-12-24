@@ -1,0 +1,30 @@
+# Configuration centralisee du Maintenance Service, servie par le Config Server de l'equipe.
+# A copier dans le depot de configuration commun. Aucun mot de passe ici : utiliser les variables d'environnement.
+server:
+  port: ${SERVER_PORT:8085}
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/maintenance_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/smartfactory}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+app:
+  kafka:
+    topics:
+      alert-created: ${TOPIC_ALERT_CREATED:alert.created}
+      intervention-closed: ${TOPIC_INTERVENTION_CLOSED:intervention.closed}
+  alerts:
+    min-severity: ${ALERT_MIN_SEVERITY:HIGH}
