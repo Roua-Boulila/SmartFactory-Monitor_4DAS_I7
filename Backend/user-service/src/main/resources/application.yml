@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8085}
+  port: ${SERVER_PORT:8086}
 spring:
   application:
     name: user-service
@@ -43,11 +43,8 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
-    register-with-eureka: ${EUREKA_REGISTER:false}
-    fetch-registry: ${EUREKA_FETCH_REGISTRY:false}
+    register-with-eureka: true
+    fetch-registry: true
   instance:
     prefer-ip-address: true
-logging:
-  level:
-    org.springframework.security: INFO
-    com.smartfactory.userservice: INFO
+    instance-id: ${spring.application.name}:${server.port}
