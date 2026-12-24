@@ -1,99 +1,77 @@
-# SmartFactory Monitor — User Service
+# SmartFactory Monitor — User Service (Keycloak)
 
-Microservice Spring Boot autonome pour la gestion des comptes et des rôles du projet SmartFactory Monitor.
+Microservice de profils utilisateurs. **Keycloak est l'autorité d'identité** : il gère l'inscription, la connexion, les mots de passe, les sessions, les rôles et émet les JWT. Ce service ne stocke aucun mot de passe et ne fabrique aucun JWT.
 
 ## Stack
 - Java 21, Spring Boot 3.4.5, Maven
-- Spring Web, Spring Data JPA, Spring Security, Bean Validation
-- H2 (conforme à la répartition du dépôt : user-service / H2)
-- JWT (Bearer), BCrypt
-- Spring Cloud Netflix Eureka Client (enregistrement/découverte du service)
-- Spring Kafka (publication optionnelle des événements utilisateur)
-- Swagger / OpenAPI
+- Spring Security OAuth2 Resource Server (validation JWT par issuer/JWKS Keycloak)
+- H2 / Spring Data JPA pour les profils applicatifs
+- Eureka, Kafka optionnel, Swagger/OpenAPI
 
-## Importer et démarrer dans IntelliJ IDEA
-1. Décompresser `user-service.zip`.
-2. IntelliJ IDEA → **Open** → sélectionner le dossier `user-service` (celui qui contient `pom.xml`).
-3. Configurer un JDK 21 (File → Project Structure → SDK).
-4. Laisser IntelliJ importer le projet Maven.
-5. Lancer `UserServiceApplication`.
+## Configuration Keycloak attendue
+- URL locale : `http://localhost:8081`
+- Realm : `smartfactory`
+- Client Angular public : `smartfactory-angular` (Standard Flow activé, PKCE recommandé)
+- Rôles de realm : `ADMIN`, `MANAGER`, `TECHNICIAN`, `USER`
+- Le client `user-service` confidentiel avec service account n'est pas requis pour la validation JWT seule. Il ne faut pas exposer son secret dans Angular.
+- Les rôles doivent apparaître dans le claim `realm_access.roles` du token (comportement standard des rôles de realm Keycloak).
 
-Ou depuis un terminal dans le dossier :
-```bash
-mvn spring-boot:run
+**Important :** dans Keycloak, crée aussi `MANAGER` et `TECHNICIAN` si tu veux utiliser ces autorisations historiques. Les rôles `ADMIN` et `USER` seuls ne donnent pas automatiquement les droits `MANAGER`.
+
+## Démarrer Keycloak
+Si le conteneur Keycloak existe déjà et fonctionne, ne relance pas `docker run`. Sinon :
+```powershell
+docker run --name keycloak -p 8081:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:26.8.4 start-dev
 ```
+Console : http://localhost:8081
 
-Service : `http://localhost:8081`  
-Swagger : `http://localhost:8081/swagger-ui.html`  
-Health : `http://localhost:8081/actuator/health`  
-Console H2 : `http://localhost:8081/h2-console` (JDBC URL par défaut `jdbc:h2:file:./data/userdb`, user `sa`, mot de passe vide).
+## Démarrer le service
+Dans IntelliJ, ouvrir le dossier contenant `pom.xml`, utiliser JDK 21 et recharger Maven.
+```powershell
+.\mvnw.cmd clean verify
+```
+Si le projet ne contient pas Maven Wrapper :
+```powershell
+mvn clean verify
+```
+Puis lancer `UserServiceApplication`.
 
-> Le client Eureka cible par défaut `http://localhost:8761/eureka/` (serveur attendu dans la stack Infrastructure ; ajuster `EUREKA_SERVER_URL` si besoin).
+Service : http://localhost:8085  
+Swagger : http://localhost:8085/swagger-ui.html  
+Health : http://localhost:8085/actuator/health  
+H2 console : http://localhost:8085/h2-console  
+JDBC URL : `jdbc:h2:file:./data/userdb`, user `sa`, mot de passe vide.
 
-La clé JWT par défaut est réservée au développement local. Définir `JWT_SECRET` avec une valeur aléatoire d'au moins 32 caractères avant tout déploiement.
+La valeur `issuer-uri` doit correspondre exactement à l'URL publique utilisée par le service pour joindre Keycloak. Pour un service exécuté sur l'hôte Windows, `http://localhost:8081/realms/smartfactory` convient. Si User Service tourne dans Docker, `localhost` désigne le conteneur : remplacer l'URL par le nom DNS du service Keycloak sur le réseau Docker.
 
-## Contrat REST (diapositive User Service du dossier de présentation)
-| Méthode | Endpoint | Accès |
-|---|---|---|
-| POST | `/api/auth/register` | Public ; le rôle initial est TECHNICIAN |
-| POST | `/api/auth/login` | Public |
-| POST | `/api/auth/refresh` | Utilisateur authentifié |
-| GET | `/api/users` | ADMIN, MANAGER |
-| GET | `/api/users/{id}` | ADMIN, MANAGER |
-| PUT | `/api/users/{id}` | ADMIN |
-| DELETE | `/api/users/{id}` | ADMIN |
-| PATCH | `/api/users/{id}/status` | ADMIN |
+## API
+Toutes les routes métier exigent `Authorization: Bearer <access_token>` sauf Swagger, health et H2 console.
+- `GET /api/auth/me` : renvoie les claims d'identité du token courant.
+- `POST /api/users/profile` : crée le profil local associé au `sub` Keycloak. Le JSON attend `firstName`, `lastName`, `username`, `email`, `phone`, `role`. Ne pas envoyer de mot de passe.
+- `GET /api/users` : ADMIN ou MANAGER.
+- `GET /api/users/{id}` : ADMIN ou MANAGER.
+- `GET /api/users/username/{username}` : ADMIN ou MANAGER.
+- `PUT /api/users/{id}` : ADMIN.
+- `DELETE /api/users/{id}` : ADMIN.
+- `PATCH /api/users/{id}/status` : ADMIN.
 
-Les rôles sont `ADMIN`, `MANAGER`, `TECHNICIAN`. Les mots de passe ne sont jamais renvoyés dans les réponses et sont stockés avec BCrypt.
-
-### Exemple d'inscription
-```http
-POST /api/auth/register
-Content-Type: application/json
-
+Exemple de profil (après connexion Angular/Keycloak) :
+```json
 {
-  "firstName": "Farah",
-  "lastName": "Amor",
-  "username": "farah",
-  "email": "farah@example.com",
-  "password": "ChangeMe123!",
-  "phone": "+21600000000"
+  "firstName": "Samira",
+  "lastName": "Example",
+  "username": "samira",
+  "email": "samira@example.com",
+  "phone": "+21600000000",
+  "role": "USER"
 }
 ```
-L'inscription publique crée un compte `TECHNICIAN`. Pour des raisons de sécurité, elle ne permet pas de s'auto-attribuer ADMIN ou MANAGER. Créer le premier administrateur par une opération contrôlée en base ou par un mécanisme d'initialisation protégé avant mise en service.
 
-### Connexion
-```http
-POST /api/auth/login
-Content-Type: application/json
+## Rôles et sécurité
+Le convertisseur Spring Security lit `realm_access.roles` et les transforme en autorités `ROLE_<ROLE>`. Les annotations `@PreAuthorize` utilisent donc `hasRole('ADMIN')`, etc. Attribuer les rôles aux utilisateurs dans Keycloak, pas dans l'API de profils. L'état `enabled` de ce profil local n'est pas une désactivation du compte Keycloak : désactiver le compte d'identité dans la console Keycloak.
 
-{"username":"farah","password":"ChangeMe123!"}
-```
-Puis envoyer `Authorization: Bearer <accessToken>` pour les routes protégées.
+## Kafka et Eureka
+Kafka et Eureka sont conservés mais désactivés par défaut pour permettre le démarrage autonome. Activer avec `KAFKA_ENABLED=true` et configurer le broker. Activer l'enregistrement Eureka avec `EUREKA_REGISTER=true` et configurer `EUREKA_SERVER_URL`.
 
-### Désactiver un compte
-```http
-PATCH /api/users/1/status
-Authorization: Bearer <ADMIN_TOKEN>
-Content-Type: application/json
-
-{"enabled":false}
-```
-
-## Kafka (facultatif)
-Par défaut `KAFKA_ENABLED=false`, donc le service démarre sans broker Kafka. Pour publier les événements de cycle de vie utilisateur, démarrer Kafka puis définir :
-```bash
-KAFKA_ENABLED=true
-KAFKA_BOOTSTRAP_SERVERS=localhost:9092
-KAFKA_USER_TOPIC=user-events
-```
-Événements publiés : `USER_CREATED`, `USER_UPDATED`, `USER_ACTIVATED`, `USER_DEACTIVATED`, `USER_DELETED`. Le payload contient l'identifiant utilisateur, username, email, rôle et état (jamais le mot de passe).
-
-## Docker
-```bash
-docker build -t smartfactory-user-service .
-docker run --rm -p 8081:8081 -e JWT_SECRET='replace-with-a-long-random-secret-value' smartfactory-user-service
-```
-
-## Limites d'intégration à confirmer avec l'équipe
-Le dépôt GitHub public confirme Java 21 / Spring Boot, H2 pour `user-service`, Keycloak dans la stack d'infrastructure et un API Gateway/Eureka/Config Server. La copie du dépôt n'a pas pu être récupérée dans cet environnement ; le présent projet est donc construit à partir du README public et du contrat des diapositives 11–15, sans prétendre reproduire à l'identique les conventions internes non visibles des autres dossiers. Cette version embarque une authentification JWT autonome pour pouvoir être lancée et testée seule. Si l'équipe impose Keycloak comme autorité d'identité, il faudra remplacer le login/JWT local par l'intégration OAuth2 Resource Server/Keycloak et harmoniser le format des rôles avec le Gateway.
+## Migration depuis l'ancienne version
+Les colonnes/mécanismes d'authentification locale (mot de passe BCrypt, JwtService, JwtAuthenticationFilter, endpoints login/register locaux) ont été retirés. Les anciens comptes H2 ne deviennent pas automatiquement des comptes Keycloak. Créer les utilisateurs dans Keycloak puis créer leur profil via `POST /api/users/profile`.

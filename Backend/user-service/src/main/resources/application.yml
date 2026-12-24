@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8081}
+  port: ${SERVER_PORT:8085}
 spring:
   application:
     name: user-service
@@ -15,34 +15,39 @@ spring:
     show-sql: false
   h2:
     console:
-      enabled: true
+      enabled: ${H2_CONSOLE_ENABLED:true}
       path: /h2-console
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/smartfactory}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-app:
-  jwt:
-    secret: ${JWT_SECRET:SmartFactoryMonitor-Development-Only-Secret-Key-Change-Me-2026}
-    expiration-ms: ${JWT_EXPIRATION_MS:3600000}
-  kafka:
-    enabled: ${KAFKA_ENABLED:false}
-    topic: ${KAFKA_USER_TOPIC:user-events}
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+app:
+  kafka:
+    enabled: ${KAFKA_ENABLED:false}
+    topic: ${KAFKA_USER_TOPIC:user-events}
 management:
   endpoints:
     web:
       exposure:
         include: health,info
-
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
-    register-with-eureka: ${EUREKA_REGISTER:true}
-    fetch-registry: ${EUREKA_FETCH_REGISTRY:true}
+    register-with-eureka: ${EUREKA_REGISTER:false}
+    fetch-registry: ${EUREKA_FETCH_REGISTRY:false}
   instance:
     prefer-ip-address: true
+logging:
+  level:
+    org.springframework.security: INFO
+    com.smartfactory.userservice: INFO
