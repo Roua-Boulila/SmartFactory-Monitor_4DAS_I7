@@ -38,9 +38,8 @@ public class SwaggerConfig {
                                 .name("Usage interne – Projet universitaire")
                                 .url("https://github.com/smartfactory")))
                 .servers(List.of(
-                        new Server()
-                                .url("http://localhost:8081")
-                                .description("Développement local")
+                        new Server().url("/alert-service").description("Via la Gateway (8080)"),
+                        new Server().url("/").description("Direct (8084)")
                 ));
     }
 }

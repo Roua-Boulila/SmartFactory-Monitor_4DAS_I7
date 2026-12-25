@@ -22,11 +22,11 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI machineServiceOpenAPI() {
         Server localServer = new Server();
-        localServer.setUrl("http://localhost:" + serverPort);
+        localServer.setUrl("/");
         localServer.setDescription("Serveur local - Accès direct");
 
         Server gatewayServer = new Server();
-        gatewayServer.setUrl("http://localhost:8080");
+        gatewayServer.setUrl("/machine-service");
         gatewayServer.setDescription("Serveur via API Gateway");
 
         Contact contact = new Contact();
@@ -42,6 +42,6 @@ public class OpenApiConfig {
 
         return new OpenAPI()
             .info(info)
-            .servers(List.of(localServer, gatewayServer));
+            .servers(List.of(gatewayServer, localServer));
     }
 }
