@@ -33,13 +33,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces",
+              "raw": "{{baseUrl}}/api/pieces",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces"
               ]
             },
@@ -73,13 +72,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/reservations",
+              "raw": "{{baseUrl}}/api/reservations",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "reservations"
               ]
             },
@@ -107,13 +105,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces/{{pieceId}}",
+              "raw": "{{baseUrl}}/api/pieces/{{pieceId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces",
                 "{{pieceId}}"
               ]
@@ -143,13 +140,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/mouvements",
+              "raw": "{{baseUrl}}/api/mouvements",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "mouvements"
               ]
             },
@@ -181,13 +177,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/reservations",
+              "raw": "{{baseUrl}}/api/reservations",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "reservations"
               ]
             },
@@ -214,13 +209,12 @@
             "method": "PUT",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/consommer",
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/consommer",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "reservations",
                 "{{reservationId}}",
                 "consommer"
@@ -246,13 +240,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces/{{pieceId}}",
+              "raw": "{{baseUrl}}/api/pieces/{{pieceId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces",
                 "{{pieceId}}"
               ]
@@ -277,13 +270,12 @@
             "method": "PUT",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/consommer",
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/consommer",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "reservations",
                 "{{reservationId}}",
                 "consommer"
@@ -313,13 +305,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/reservations",
+              "raw": "{{baseUrl}}/api/reservations",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "reservations"
               ]
             },
@@ -351,13 +342,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces/{{pieceId}}",
+              "raw": "{{baseUrl}}/api/pieces/{{pieceId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces",
                 "{{pieceId}}"
               ]
@@ -391,13 +381,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces/999999",
+              "raw": "{{baseUrl}}/api/pieces/999999",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces",
                 "999999"
               ]
@@ -422,13 +411,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces/abc",
+              "raw": "{{baseUrl}}/api/pieces/abc",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces",
                 "abc"
               ]
@@ -457,13 +445,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces",
+              "raw": "{{baseUrl}}/api/pieces",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces"
               ]
             },
@@ -495,13 +482,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces",
+              "raw": "{{baseUrl}}/api/pieces",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces"
               ]
             }
@@ -513,13 +499,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces/stock-faible",
+              "raw": "{{baseUrl}}/api/pieces/stock-faible",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces",
                 "stock-faible"
               ]
@@ -532,13 +517,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces/{{pieceId}}",
+              "raw": "{{baseUrl}}/api/pieces/{{pieceId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces",
                 "{{pieceId}}"
               ]
@@ -551,13 +535,12 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pieces/{{pieceId}}",
+              "raw": "{{baseUrl}}/api/pieces/{{pieceId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "pieces",
                 "{{pieceId}}"
               ]
@@ -575,13 +558,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/mouvements",
+              "raw": "{{baseUrl}}/api/mouvements",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "mouvements"
               ]
             }
@@ -598,13 +580,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/mouvements",
+              "raw": "{{baseUrl}}/api/mouvements",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "mouvements"
               ]
             },
@@ -625,13 +606,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/mouvements",
+              "raw": "{{baseUrl}}/api/mouvements",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "mouvements"
               ]
             },
@@ -652,13 +632,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/reservations",
+              "raw": "{{baseUrl}}/api/reservations",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "reservations"
               ]
             }
@@ -670,13 +649,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/reservations?interventionId=15",
+              "raw": "{{baseUrl}}/api/reservations?interventionId=15",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "reservations?interventionId=15"
               ]
             }
@@ -688,13 +666,12 @@
             "method": "PUT",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/annuler",
+              "raw": "{{baseUrl}}/api/reservations/{{reservationId}}/annuler",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
                 "reservations",
                 "{{reservationId}}",
                 "annuler"

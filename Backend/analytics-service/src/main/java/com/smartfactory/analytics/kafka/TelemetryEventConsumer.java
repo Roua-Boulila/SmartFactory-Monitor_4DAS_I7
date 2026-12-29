@@ -24,6 +24,7 @@ public class TelemetryEventConsumer {
 
     @KafkaListener(
             topics = "${analytics.kafka.topic.telemetry-received}",
+            properties = "spring.json.value.default.type=com.smartfactory.analytics.dto.kafka.TelemetryEvent",
             groupId = "${spring.kafka.consumer.group-id}",
             containerFactory = "kafkaListenerContainerFactory"
     )

@@ -21,7 +21,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/reservations")
+@RequestMapping("/api/reservations")
 @Tag(
         name = "Réservations",
         description = "Gestion des réservations de pièces de rechange liées aux interventions (appelée par maintenance-service)"

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/alert-rules")
+@RequestMapping("/api/alert-rules")
 @RequiredArgsConstructor
 @Tag(name = "Alert Rules", description = "Gestion des règles de déclenchement d'alertes")
 public class AlertRuleController {
@@ -27,7 +27,7 @@ public class AlertRuleController {
     private final AlertRuleService alertRuleService;
 
     // -------------------------------------------------------------------------
-    // POST /api/v1/alert-rules
+    // POST /api/alert-rules
     // -------------------------------------------------------------------------
     @Operation(summary = "Créer une règle d'alerte",
                description = "Ajoute une nouvelle règle de détection des anomalies.")
@@ -44,7 +44,7 @@ public class AlertRuleController {
     }
 
     // -------------------------------------------------------------------------
-    // GET /api/v1/alert-rules
+    // GET /api/alert-rules
     // -------------------------------------------------------------------------
     @Operation(summary = "Lister toutes les règles",
                description = "Retourne l'ensemble des règles d'alerte enregistrées.")
@@ -55,7 +55,7 @@ public class AlertRuleController {
     }
 
     // -------------------------------------------------------------------------
-    // GET /api/v1/alert-rules/enabled
+    // GET /api/alert-rules/enabled
     // -------------------------------------------------------------------------
     @Operation(summary = "Lister les règles activées",
                description = "Retourne uniquement les règles dont enabled = true.")
@@ -66,7 +66,7 @@ public class AlertRuleController {
     }
 
     // -------------------------------------------------------------------------
-    // GET /api/v1/alert-rules/{id}
+    // GET /api/alert-rules/{id}
     // -------------------------------------------------------------------------
     @Operation(summary = "Obtenir une règle par ID")
     @ApiResponses({
@@ -82,7 +82,7 @@ public class AlertRuleController {
     }
 
     // -------------------------------------------------------------------------
-    // PUT /api/v1/alert-rules/{id}
+    // PUT /api/alert-rules/{id}
     // -------------------------------------------------------------------------
     @Operation(summary = "Modifier une règle d'alerte",
                description = "Met à jour tous les champs d'une règle existante.")
@@ -101,7 +101,7 @@ public class AlertRuleController {
     }
 
     // -------------------------------------------------------------------------
-    // DELETE /api/v1/alert-rules/{id}
+    // DELETE /api/alert-rules/{id}
     // -------------------------------------------------------------------------
     @Operation(summary = "Supprimer une règle d'alerte",
                description = "Supprime la règle et toutes les alertes associées en cascade.")

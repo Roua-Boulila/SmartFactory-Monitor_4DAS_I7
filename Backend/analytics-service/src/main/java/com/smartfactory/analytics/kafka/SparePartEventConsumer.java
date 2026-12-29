@@ -24,6 +24,7 @@ public class SparePartEventConsumer {
 
     @KafkaListener(
             topics = "${analytics.kafka.topic.spare-parts-events}",
+            properties = "spring.json.value.default.type=com.smartfactory.analytics.dto.kafka.SparePartEvent",
             groupId = "${spring.kafka.consumer.group-id}",
             containerFactory = "kafkaListenerContainerFactory"
     )

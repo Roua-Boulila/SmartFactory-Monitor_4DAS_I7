@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/alerts")
+@RequestMapping("/api/alerts")
 @RequiredArgsConstructor
 @Tag(name = "Alerts", description = "Gestion du cycle de vie des alertes")
 public class AlertController {
@@ -27,7 +27,7 @@ public class AlertController {
     private final AlertService alertService;
 
     // -------------------------------------------------------------------------
-    // POST /api/v1/alerts
+    // POST /api/alerts
     // -------------------------------------------------------------------------
     @Operation(summary = "Créer une alerte manuellement",
                description = "Crée une alerte sans passer par la détection automatique Kafka.")
@@ -44,7 +44,7 @@ public class AlertController {
     }
 
     // -------------------------------------------------------------------------
-    // GET /api/v1/alerts
+    // GET /api/alerts
     // -------------------------------------------------------------------------
     @Operation(summary = "Lister toutes les alertes")
     @ApiResponse(responseCode = "200", description = "Liste retournée avec succès")
@@ -54,7 +54,7 @@ public class AlertController {
     }
 
     // -------------------------------------------------------------------------
-    // GET /api/v1/alerts/critical
+    // GET /api/alerts/critical
     // -------------------------------------------------------------------------
     @Operation(summary = "Lister les alertes critiques non résolues",
                description = "Retourne toutes les alertes de sévérité CRITICAL dont le statut n'est pas RESOLVED.")
@@ -65,7 +65,7 @@ public class AlertController {
     }
 
     // -------------------------------------------------------------------------
-    // GET /api/v1/alerts/machine/{machineId}
+    // GET /api/alerts/machine/{machineId}
     // -------------------------------------------------------------------------
     @Operation(summary = "Lister les alertes d'une machine",
                description = "Retourne toutes les alertes liées à l'identifiant de machine fourni.")
@@ -78,7 +78,7 @@ public class AlertController {
     }
 
     // -------------------------------------------------------------------------
-    // GET /api/v1/alerts/{id}
+    // GET /api/alerts/{id}
     // -------------------------------------------------------------------------
     @Operation(summary = "Obtenir une alerte par ID")
     @ApiResponses({
@@ -94,7 +94,7 @@ public class AlertController {
     }
 
     // -------------------------------------------------------------------------
-    // PUT /api/v1/alerts/{id}
+    // PUT /api/alerts/{id}
     // -------------------------------------------------------------------------
     @Operation(summary = "Modifier une alerte",
                description = "Met à jour les champs d'une alerte existante.")
@@ -113,7 +113,7 @@ public class AlertController {
     }
 
     // -------------------------------------------------------------------------
-    // DELETE /api/v1/alerts/{id}
+    // DELETE /api/alerts/{id}
     // -------------------------------------------------------------------------
     @Operation(summary = "Supprimer une alerte")
     @ApiResponses({
@@ -129,7 +129,7 @@ public class AlertController {
     }
 
     // -------------------------------------------------------------------------
-    // PATCH /api/v1/alerts/{id}/acknowledge
+    // PATCH /api/alerts/{id}/acknowledge
     // -------------------------------------------------------------------------
     @Operation(summary = "Acquitter une alerte",
                description = "Passe le statut de l'alerte de ACTIVE à ACKNOWLEDGED.")
@@ -147,7 +147,7 @@ public class AlertController {
     }
 
     // -------------------------------------------------------------------------
-    // PATCH /api/v1/alerts/{id}/resolve
+    // PATCH /api/alerts/{id}/resolve
     // -------------------------------------------------------------------------
     @Operation(summary = "Résoudre une alerte",
                description = "Passe le statut de l'alerte à RESOLVED et enregistre resolvedAt.")

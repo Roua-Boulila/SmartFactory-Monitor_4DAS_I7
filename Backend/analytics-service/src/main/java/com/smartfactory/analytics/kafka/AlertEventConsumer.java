@@ -30,6 +30,7 @@ public class AlertEventConsumer {
      */
     @KafkaListener(
             topics = "${analytics.kafka.topic.alert-created}",
+            properties = "spring.json.value.default.type=com.smartfactory.analytics.dto.kafka.AlertCreatedEvent",
             groupId = "${spring.kafka.consumer.group-id}",
             containerFactory = "kafkaListenerContainerFactory"
     )
@@ -55,6 +56,7 @@ public class AlertEventConsumer {
      */
     @KafkaListener(
             topics = "${analytics.kafka.topic.alert-events}",
+            properties = "spring.json.value.default.type=com.smartfactory.analytics.dto.kafka.AlertStatusEvent",
             groupId = "${spring.kafka.consumer.group-id}",
             containerFactory = "kafkaListenerContainerFactory"
     )

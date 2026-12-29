@@ -20,26 +20,26 @@ Variables d'environnement facultatives : `SPRING_DATASOURCE_URL`, `SPRING_DATASO
 
 | Méthode | URL | Réponses |
 |---|---|---|
-| GET | /api/v1/pieces | 200 |
-| GET | /api/v1/pieces/stock-faible | 200 |
-| GET | /api/v1/pieces/{id} | 200, 400, 404 |
-| POST | /api/v1/pieces | 201 (Location), 400, 409 |
-| PUT | /api/v1/pieces/{id} | 200, 400, 404, 409 |
-| DELETE | /api/v1/pieces/{id} | 204, 404, 409 |
-| GET | /api/v1/mouvements | 200 |
-| GET | /api/v1/mouvements/{id} | 200, 404 |
-| POST | /api/v1/mouvements | 201 (Location), 400, 404, 409 |
-| GET | /api/v1/reservations[?interventionId=] | 200 |
-| GET | /api/v1/reservations/{id} | 200, 404 |
-| POST | /api/v1/reservations | 201 (Location), 400, 404, 409 |
-| PUT | /api/v1/reservations/{id}/annuler | 200, 404, 409 |
-| PUT | /api/v1/reservations/{id}/consommer | 200, 404, 409 |
+| GET | /api/pieces | 200 |
+| GET | /api/pieces/stock-faible | 200 |
+| GET | /api/pieces/{id} | 200, 400, 404 |
+| POST | /api/pieces | 201 (Location), 400, 409 |
+| PUT | /api/pieces/{id} | 200, 400, 404, 409 |
+| DELETE | /api/pieces/{id} | 204, 404, 409 |
+| GET | /api/mouvements | 200 |
+| GET | /api/mouvements/{id} | 200, 404 |
+| POST | /api/mouvements | 201 (Location), 400, 404, 409 |
+| GET | /api/reservations[?interventionId=] | 200 |
+| GET | /api/reservations/{id} | 200, 404 |
+| POST | /api/reservations | 201 (Location), 400, 404, 409 |
+| PUT | /api/reservations/{id}/annuler | 200, 404, 409 |
+| PUT | /api/reservations/{id}/consommer | 200, 404, 409 |
 
 Les erreurs sont au format Problem Details (`application/problem+json` : `title`, `status`, `detail`, et `erreurs` pour une validation 400).
 
 ## Contrat pour maintenance-service (OpenFeign)
 
-`POST /api/v1/reservations` (via Eureka : `http://spare-parts-service/api/v1/reservations`)
+`POST /api/reservations` (via Eureka : `http://spare-parts-service/api/reservations`)
 
 ```json
 { "pieceId": 1, "interventionId": 15, "quantite": 5 }

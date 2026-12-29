@@ -290,8 +290,9 @@ services:
       dockerfile: Dockerfile
     container_name: event-service
     ports:
-      - "8083:8083"
+      - "8093:8083"
     environment:
+      SERVER_PORT: 8083
       DB_URL: jdbc:mysql://mysql:3306/${EVENT_DB_NAME}?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
       DB_USERNAME: root
       DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}

@@ -13,12 +13,12 @@ import java.util.List;
 @FeignClient(name = "spare-parts-service", url = "${clients.spare-parts-service.url:}")
 public interface SparePartsClient {
 
-    @PostMapping("/api/v1/reservations")
+    @PostMapping("/api/reservations")
     ReservationResponse reserver(@RequestBody ReservationRequest request);
 
-    @GetMapping("/api/v1/reservations")
+    @GetMapping("/api/reservations")
     List<ReservationResponse> lister(@RequestParam("interventionId") Long interventionId);
 
-    @PutMapping("/api/v1/reservations/{id}/annuler")
+    @PutMapping("/api/reservations/{id}/annuler")
     ReservationResponse annuler(@PathVariable("id") Long id);
 }

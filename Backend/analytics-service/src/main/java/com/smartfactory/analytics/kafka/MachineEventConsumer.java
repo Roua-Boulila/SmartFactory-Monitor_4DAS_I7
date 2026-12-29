@@ -24,6 +24,7 @@ public class MachineEventConsumer {
 
     @KafkaListener(
             topics = "${analytics.kafka.topic.machine-events}",
+            properties = "spring.json.value.default.type=com.smartfactory.analytics.dto.kafka.MachineEvent",
             groupId = "${spring.kafka.consumer.group-id}",
             containerFactory = "kafkaListenerContainerFactory"
     )
