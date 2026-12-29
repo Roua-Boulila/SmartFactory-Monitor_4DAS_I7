@@ -5,6 +5,7 @@ import com.example.spare_parts_service.dto.piece.PieceResponse;
 import com.example.spare_parts_service.entity.MouvementStock;
 import com.example.spare_parts_service.entity.Piece;
 import com.example.spare_parts_service.enums.TypeMouvement;
+import com.example.spare_parts_service.kafka.SparePartEventProducer;
 import com.example.spare_parts_service.mapper.PieceMapper;
 import com.example.spare_parts_service.repository.MouvementStockRepository;
 import com.example.spare_parts_service.repository.PieceRepository;
@@ -32,6 +33,7 @@ class PieceServiceTest {
     @Mock PieceRepository pieceRepository;
     @Mock MouvementStockRepository mouvementRepository;
     @Mock ReservationRepository reservationRepository;
+    @Mock SparePartEventProducer eventProducer;
 
     PieceService service;
 
@@ -39,7 +41,7 @@ class PieceServiceTest {
     void setUp() {
         PieceMapper mapper = Mappers.getMapper(PieceMapper.class);
         service = new PieceService(
-                pieceRepository, mapper, mouvementRepository, reservationRepository);
+                pieceRepository, mapper, mouvementRepository, reservationRepository, eventProducer);
     }
 
     private PieceRequest request(String reference, int stock) {

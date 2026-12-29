@@ -6,12 +6,17 @@ import io.swagger.v3.oas.models.servers.Server;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+
+
 @Configuration
 public class OpenApiConfig {
 
     @Bean
     public OpenAPI sparePartsOpenAPI() {
         return new OpenAPI()
+
+
+
                 // Serveurs relatifs : le navigateur reste sur le même hôte et le même port
                 .addServersItem(new Server()
                         .url("/spare-parts-service")
@@ -27,5 +32,7 @@ public class OpenApiConfig {
                                 Stock physique, stock réservé, mouvements de stock et réservations liées aux interventions.
                                 Les erreurs sont renvoyées au format Problem Details (application/problem+json).
                                 """));
+
     }
+
 }

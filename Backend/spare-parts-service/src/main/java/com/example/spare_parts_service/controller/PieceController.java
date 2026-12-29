@@ -20,7 +20,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/pieces")
+@RequestMapping("/api/pieces")
 @Tag(
         name = "Gestion des pièces",
         description = "API pour gérer les pièces de rechange et consulter leur stock"

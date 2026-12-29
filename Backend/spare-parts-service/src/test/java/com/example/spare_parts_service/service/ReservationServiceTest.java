@@ -7,6 +7,7 @@ import com.example.spare_parts_service.entity.Piece;
 import com.example.spare_parts_service.entity.Reservation;
 import com.example.spare_parts_service.enums.StatutReservation;
 import com.example.spare_parts_service.enums.TypeMouvement;
+import com.example.spare_parts_service.kafka.SparePartEventProducer;
 import com.example.spare_parts_service.mapper.ReservationMapper;
 import com.example.spare_parts_service.repository.MouvementStockRepository;
 import com.example.spare_parts_service.repository.PieceRepository;
@@ -34,6 +35,7 @@ class ReservationServiceTest {
     @Mock ReservationRepository reservationRepository;
     @Mock PieceRepository pieceRepository;
     @Mock MouvementStockRepository mouvementRepository;
+    @Mock SparePartEventProducer eventProducer;
 
     ReservationService service;
     Piece piece;
@@ -42,7 +44,7 @@ class ReservationServiceTest {
     void setUp() {
         ReservationMapper mapper = Mappers.getMapper(ReservationMapper.class);
         service = new ReservationService(
-                reservationRepository, pieceRepository, mouvementRepository, mapper);
+                reservationRepository, pieceRepository, mouvementRepository, mapper, eventProducer);
 
         // stock 100, réservé 30 -> disponible 70
         piece = new Piece("REF-1", "Roulement", BigDecimal.TEN, 100, 20);

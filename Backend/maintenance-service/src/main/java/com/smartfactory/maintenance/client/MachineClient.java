@@ -4,7 +4,14 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
-@FeignClient(name = "machine-service", url = "${clients.machine-service.url:}")
+/**
+ * Client Feign vers machine-service.
+ *
+ * <p>Le nom "MACHINE-SERVICE" correspond à spring.application.name dans machine-service.
+ * Eureka résout le nom sans tenir compte de la casse. L'URL est vide : découverte via Eureka.
+ * Si MACHINE_SERVICE_URL est défini (env Docker), l'URL directe est utilisée à la place.</p>
+ */
+@FeignClient(name = "MACHINE-SERVICE", url = "${clients.machine-service.url:}")
 public interface MachineClient {
 
     @GetMapping("/api/machines/{id}")

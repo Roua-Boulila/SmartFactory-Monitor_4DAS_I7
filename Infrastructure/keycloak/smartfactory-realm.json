@@ -1,0 +1,148 @@
+{
+  "realm": "smartfactory",
+  "enabled": true,
+  "displayName": "SmartFactory Monitor",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "sslRequired": "external",
+  "accessTokenLifespan": 300,
+  "refreshTokenMaxReuse": 0,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      { "name": "ADMIN",      "description": "Administrateur : gestion complète des ressources et utilisateurs" },
+      { "name": "OPERATOR",   "description": "Opérateur : consultation machines, gestion mesures et alertes" },
+      { "name": "TECHNICIAN", "description": "Technicien : consultation machines, gestion interventions" },
+      { "name": "ANALYST",    "description": "Analyste : consultation données analytiques" },
+      { "name": "MANAGER",    "description": "Manager : gestion interventions et planification" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "smartfactory-frontend",
+      "name": "SmartFactory Frontend (Angular)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200",
+        "http://localhost:8080"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "realm-roles-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "user.attribute": "roles",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "smartfactory-gateway",
+      "name": "SmartFactory API Gateway",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "smartfactory-services",
+      "name": "Service-to-Service Client",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "secret": "smartfactory-services-secret",
+      "protocol": "openid-connect",
+      "attributes": {
+        "use.refresh.tokens": "false"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "admin@smartfactory.local",
+      "firstName": "Admin",
+      "lastName": "SmartFactory",
+      "credentials": [
+        { "type": "password", "value": "admin123", "temporary": false }
+      ],
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "operator1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "operator1@smartfactory.local",
+      "firstName": "Opérateur",
+      "lastName": "Un",
+      "credentials": [
+        { "type": "password", "value": "operator123", "temporary": false }
+      ],
+      "realmRoles": ["OPERATOR"]
+    },
+    {
+      "username": "technician1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "technician1@smartfactory.local",
+      "firstName": "Technicien",
+      "lastName": "Un",
+      "credentials": [
+        { "type": "password", "value": "tech123", "temporary": false }
+      ],
+      "realmRoles": ["TECHNICIAN"]
+    },
+    {
+      "username": "analyst1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "analyst1@smartfactory.local",
+      "firstName": "Analyste",
+      "lastName": "Un",
+      "credentials": [
+        { "type": "password", "value": "analyst123", "temporary": false }
+      ],
+      "realmRoles": ["ANALYST"]
+    },
+    {
+      "username": "manager1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "manager1@smartfactory.local",
+      "firstName": "Manager",
+      "lastName": "Un",
+      "credentials": [
+        { "type": "password", "value": "manager123", "temporary": false }
+      ],
+      "realmRoles": ["MANAGER"]
+    }
+  ]
+}

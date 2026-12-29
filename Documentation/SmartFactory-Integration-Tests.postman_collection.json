@@ -1,0 +1,480 @@
+{
+  "info": {
+    "name": "SmartFactory Monitor — Tests d'intégration",
+    "description": "Collection de tests couvrant OpenFeign, Kafka, Keycloak et le pipeline complet.\n\nVariables requises :\n- gateway_url : http://localhost:8080\n- keycloak_url : http://localhost:8180\n- access_token : (rempli automatiquement par les scripts)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gateway_url",   "value": "http://localhost:8080" },
+    { "key": "keycloak_url",  "value": "http://localhost:8180" },
+    { "key": "realm",         "value": "smartfactory" },
+    { "key": "client_id",     "value": "smartfactory-frontend" },
+    { "key": "access_token",  "value": "" }
+  ],
+  "item": [
+    {
+      "name": "🔑 Test 4 — Keycloak Auth",
+      "item": [
+        {
+          "name": "4.1 — Obtenir un token ADMIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Token présent', () => pm.expect(json.access_token).to.be.a('string'));",
+                  "pm.collectionVariables.set('access_token', json.access_token);",
+                  "pm.collectionVariables.set('token_admin', json.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id",  "value": "{{client_id}}" },
+                { "key": "username",   "value": "admin" },
+                { "key": "password",   "value": "admin123" }
+              ]
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token"
+          }
+        },
+        {
+          "name": "4.2 — Obtenir un token OPERATOR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_operator', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id",  "value": "{{client_id}}" },
+                { "key": "username",   "value": "operator1" },
+                { "key": "password",   "value": "operator123" }
+              ]
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token"
+          }
+        },
+        {
+          "name": "4.3 — Accès autorisé (GET /machines avec token OPERATOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_operator}}" }
+            ],
+            "url": "{{gateway_url}}/machine-service/api/machines"
+          }
+        },
+        {
+          "name": "4.4 — Accès refusé sans token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway_url}}/machine-service/api/machines"
+          }
+        },
+        {
+          "name": "4.5 — Accès refusé rôle insuffisant (403 — ANALYST → DELETE machine)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_operator}}" }
+            ],
+            "url": "{{gateway_url}}/machine-service/api/machines/999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏭 Test 1 — OpenFeign (Event → Machine)",
+      "item": [
+        {
+          "name": "1.1 — Créer une machine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('machine_id', json.id);",
+                  "pm.test('Machine créée', () => pm.expect(json.name).to.eql('Machine Test Feign'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_admin}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Machine Test Feign\",\n  \"reference\": \"MCH-TEST-001\",\n  \"description\": \"Machine de test pour OpenFeign\",\n  \"location\": \"Atelier A\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": "{{gateway_url}}/machine-service/api/machines"
+          }
+        },
+        {
+          "name": "1.2 — Enregistrer un événement (machineId valide → appel Feign OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('event_id', json.id);",
+                  "pm.test('MachineId correct', () => pm.expect(json.machineId).to.eql(pm.collectionVariables.get('machine_id')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_operator}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machineId\": {{machine_id}},\n  \"type\": \"TEMPERATURE\",\n  \"value\": 45.0,\n  \"unit\": \"C\"\n}"
+            },
+            "url": "{{gateway_url}}/event-service/api/events"
+          }
+        },
+        {
+          "name": "1.3 — Événement avec machineId inexistant (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_operator}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machineId\": 99999,\n  \"type\": \"TEMPERATURE\",\n  \"value\": 45.0,\n  \"unit\": \"C\"\n}"
+            },
+            "url": "{{gateway_url}}/event-service/api/events"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📡 Test 2 — Kafka (mesure normale)",
+      "item": [
+        {
+          "name": "2.1 — Enregistrer une mesure normale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Statut PUBLISHED ou RECEIVED', () => {",
+                  "  pm.expect(['PUBLISHED','RECEIVED']).to.include(json.status);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_operator}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machineId\": {{machine_id}},\n  \"type\": \"TEMPERATURE\",\n  \"value\": 60.0,\n  \"unit\": \"C\"\n}"
+            },
+            "url": "{{gateway_url}}/event-service/api/events"
+          }
+        },
+        {
+          "name": "2.2 — Vérifier analytics (stats événements)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_admin}}" }
+            ],
+            "url": "{{gateway_url}}/analytics-service/api/analytics/events"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🚨 Test 3 — Anomalie (pipeline complet)",
+      "item": [
+        {
+          "name": "3.1 — Créer une règle d'alerte (température > 95°C = CRITICAL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('rule_id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_admin}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Haute température critique\",\n  \"metricType\": \"TEMPERATURE\",\n  \"operator\": \"GREATER_THAN\",\n  \"threshold\": 95.0,\n  \"severity\": \"CRITICAL\",\n  \"enabled\": true\n}"
+            },
+            "url": "{{gateway_url}}/alert-service/api/alert-rules"
+          }
+        },
+        {
+          "name": "3.2 — Déclencher une mesure anormale via simulateur (120°C)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_admin}}" }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/event-service/api/simulator/trigger/high-temperature/{{machine_id}}",
+              "host": ["{{gateway_url}}"],
+              "path": ["event-service", "api", "simulator", "trigger", "high-temperature", "{{machine_id}}"]
+            }
+          }
+        },
+        {
+          "name": "3.3 — Vérifier la création d'une alerte (attendre ~2s)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": ["setTimeout(() => {}, 2000);"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Au moins une alerte', () => pm.expect(json.content ? json.content.length : json.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_admin}}" }
+            ],
+            "url": "{{gateway_url}}/alert-service/api/alerts"
+          }
+        },
+        {
+          "name": "3.4 — Vérifier la création d'une intervention (maintenance)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_admin}}" }
+            ],
+            "url": "{{gateway_url}}/maintenance-service/api/interventions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Test 5 — Docker & Architecture",
+      "item": [
+        {
+          "name": "5.1 — Eureka dashboard (services enregistrés)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8761/eureka/apps"
+          }
+        },
+        {
+          "name": "5.2 — Gateway health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway_url}}/actuator/health"
+          }
+        },
+        {
+          "name": "5.3 — Machine Service health (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_admin}}" }
+            ],
+            "url": "{{gateway_url}}/machine-service/actuator/health"
+          }
+        },
+        {
+          "name": "5.4 — Keycloak realm info",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Realm smartfactory', () => pm.expect(pm.response.json().realm).to.eql('smartfactory'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{keycloak_url}}/realms/{{realm}}"
+          }
+        },
+        {
+          "name": "5.5 — Swagger UI Gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway_url}}/swagger-ui.html"
+          }
+        }
+      ]
+    }
+  ]
+}

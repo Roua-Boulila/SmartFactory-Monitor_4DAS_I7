@@ -21,7 +21,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/mouvements")
+@RequestMapping("/api/mouvements")
 @Tag(
         name = "Mouvements de stock",
         description = "Suivi des entrées, sorties et ajustements du stock des pièces de rechange. L'historique n'est ni modifiable ni supprimable (traçabilité)."

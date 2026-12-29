@@ -1,5 +1,6 @@
 package com.smartfactory.alertservice.service.impl;
 
+import com.smartfactory.alertservice.dto.kafka.AlertStatusEvent;
 import com.smartfactory.alertservice.dto.request.AlertRequest;
 import com.smartfactory.alertservice.dto.response.AlertResponse;
 import com.smartfactory.alertservice.entity.Alert;
@@ -7,6 +8,7 @@ import com.smartfactory.alertservice.entity.AlertRule;
 import com.smartfactory.alertservice.enums.AlertStatus;
 import com.smartfactory.alertservice.exception.InvalidStatusTransitionException;
 import com.smartfactory.alertservice.exception.ResourceNotFoundException;
+import com.smartfactory.alertservice.kafka.AlertStatusProducer;
 import com.smartfactory.alertservice.mapper.AlertMapper;
 import com.smartfactory.alertservice.repository.AlertRepository;
 import com.smartfactory.alertservice.repository.AlertRuleRepository;
@@ -30,6 +32,7 @@ public class AlertServiceImpl implements AlertService {
     private final AlertRepository alertRepository;
     private final AlertRuleRepository alertRuleRepository;
     private final AlertMapper alertMapper;
+    private final AlertStatusProducer alertStatusProducer;
 
     @Override
     public AlertResponse create(AlertRequest request) {
@@ -110,25 +113,59 @@ public class AlertServiceImpl implements AlertService {
     @Override
     public AlertResponse acknowledge(Long id) {
         Alert alert = getOrThrow(id);
+        AlertStatus previous = alert.getStatus();
         validateTransition(alert, AlertStatus.ACKNOWLEDGED);
         alert.setStatus(AlertStatus.ACKNOWLEDGED);
+        Alert saved = alertRepository.save(alert);
         log.info("Alerte id={} acquittée", id);
-        return alertMapper.toResponse(alertRepository.save(alert));
+
+        try {
+            alertStatusProducer.publishStatusChange(AlertStatusEvent.builder()
+                    .alertId(saved.getId())
+                    .machineId(saved.getMachineId())
+                    .metricType(saved.getMetricType())
+                    .measuredValue(saved.getMeasuredValue())
+                    .severity(saved.getSeverity())
+                    .previousStatus(previous)
+                    .newStatus(AlertStatus.ACKNOWLEDGED)
+                    .changedAt(LocalDateTime.now())
+                    .eventType("ACKNOWLEDGED")
+                    .build());
+        } catch (Exception e) {
+            log.error("Failed to publish alert status event for alertId={}: {}", id, e.getMessage(), e);
+        }
+
+        return alertMapper.toResponse(saved);
     }
 
     @Override
     public AlertResponse resolve(Long id) {
         Alert alert = getOrThrow(id);
+        AlertStatus previous = alert.getStatus();
         validateTransition(alert, AlertStatus.RESOLVED);
         alert.setStatus(AlertStatus.RESOLVED);
         alert.setResolvedAt(LocalDateTime.now());
+        Alert saved = alertRepository.save(alert);
         log.info("Alerte id={} résolue", id);
-        return alertMapper.toResponse(alertRepository.save(alert));
-    }
 
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
+        try {
+            alertStatusProducer.publishStatusChange(AlertStatusEvent.builder()
+                    .alertId(saved.getId())
+                    .machineId(saved.getMachineId())
+                    .metricType(saved.getMetricType())
+                    .measuredValue(saved.getMeasuredValue())
+                    .severity(saved.getSeverity())
+                    .previousStatus(previous)
+                    .newStatus(AlertStatus.RESOLVED)
+                    .changedAt(saved.getResolvedAt())
+                    .eventType("RESOLVED")
+                    .build());
+        } catch (Exception e) {
+            log.error("Failed to publish alert status event for alertId={}: {}", id, e.getMessage(), e);
+        }
+
+        return alertMapper.toResponse(saved);
+    }
 
     private Alert getOrThrow(Long id) {
         return alertRepository.findById(id)
@@ -140,10 +177,6 @@ public class AlertServiceImpl implements AlertService {
                 .orElseThrow(() -> new ResourceNotFoundException("AlertRule", ruleId));
     }
 
-    /**
-     * Valide la transition de statut.
-     * Une alerte RESOLVED ne peut plus changer d'état.
-     */
     private void validateTransition(Alert alert, AlertStatus target) {
         if (AlertStatus.RESOLVED.equals(alert.getStatus())) {
             throw new InvalidStatusTransitionException(alert.getStatus(), target);
